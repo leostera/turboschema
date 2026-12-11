@@ -1,0 +1,38 @@
+{
+  "name": "@turboschema/aws",
+  "version": "0.3.0",
+  "description": "AWS Lambda handlers for turboschema compiled JSON parsers — API Gateway, Function URLs, and ALB",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "homepage": "https://turboschema.leostera.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/leostera/turboschema.git",
+    "directory": "packages/turboschema-aws"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "turboschema",
+    "aws",
+    "lambda",
+    "api-gateway",
+    "zod",
+    "valibot"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@turboschema/runtime": "workspace:*"
+  }
+}

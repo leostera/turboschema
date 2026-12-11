@@ -6,6 +6,7 @@
       "name": "zod-do",
       "devDependencies": {
         "@turboschema/arktype": "workspace:*",
+        "@turboschema/aws": "workspace:*",
         "@turboschema/bun": "workspace:*",
         "@turboschema/codegen": "workspace:*",
         "@turboschema/effect": "workspace:*",
@@ -48,6 +49,13 @@
       "optionalPeers": [
         "arktype",
       ],
+    },
+    "packages/turboschema-aws": {
+      "name": "@turboschema/aws",
+      "version": "0.3.0",
+      "dependencies": {
+        "@turboschema/runtime": "workspace:*",
+      },
     },
     "packages/turboschema-bun": {
       "name": "@turboschema/bun",
@@ -288,6 +296,8 @@
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 
     "@turboschema/arktype": ["@turboschema/arktype@workspace:packages/turboschema-arktype"],
+
+    "@turboschema/aws": ["@turboschema/aws@workspace:packages/turboschema-aws"],
 
     "@turboschema/bun": ["@turboschema/bun@workspace:packages/turboschema-bun"],
 

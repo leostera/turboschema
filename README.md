@@ -141,6 +141,7 @@ export const stringifyEvent = compileStringify(Event);
 | `@turboschema/vite` | Drop-in Vite plugin (`apply: "build"` by default; batteries included for all 6 libraries) |
 | `@turboschema/esbuild` | Drop-in esbuild plugin (batteries included for all 6 libraries) |
 | `@turboschema/bun` | Drop-in `Bun.build` plugin (batteries included for all 6 libraries) |
+| `@turboschema/aws` | AWS Lambda proxy handler for a compiled JSON parser (API Gateway, Function URL, ALB) |
 | `@turboschema/rollup` | Drop-in Rollup / Rolldown plugin (batteries included for all 6 libraries) |
 | `@turboschema/zod` | Zod v4 frontend & optional `compileJson` / `compileStringify` helpers |
 | `@turboschema/valibot` | Valibot v1 frontend & optional `compileJson` / `compileStringify` helpers |
@@ -149,6 +150,20 @@ export const stringifyEvent = compileStringify(Event);
 | `@turboschema/yup` | Yup v1 frontend & optional `compileJson` / `compileStringify` helpers |
 | `@turboschema/typia` | Zero-`ts-patch` TypeScript-type & `typia.tags.*` compiler |
 | `@turboschema/{ir,codegen,runtime,transform}` | Shared compiler internals (zero dep on any schema library) |
+
+## AWS Lambda
+
+A handler file can construct `@aws-sdk/*`, `aws-sdk`, or `@aws-lambda-powertools/*` clients and still compile. `@turboschema/aws` adapts API Gateway, Function URL, and ALB events:
+
+```ts
+import * as z from "zod";
+import { compileJson } from "@turboschema/zod";
+import { lambdaJson } from "@turboschema/aws";
+
+const Event = z.strictObject({ key: z.string().min(1), bytes: z.int32().min(0) });
+
+export const handler = lambdaJson(compileJson(Event), (event) => ({ key: event.key }));
+```
 
 ## Development
 

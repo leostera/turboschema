@@ -6,8 +6,9 @@
  *     compileStringify calls imported from "@turboschema/zod" (or configured packageName),
  *     respecting lexical shadowing.
  *  2. For each call site, compute the minimal transitive AST dependency slice needed
- *     to evaluate the schema argument — so files importing `cloudflare:workers` or
- *     DurableObject classes never fail during build-time evaluation.
+ *     to evaluate the schema argument — so files importing `cloudflare:workers`,
+ *     DurableObject classes, or AWS Lambda SDK clients never fail during build-time
+ *     evaluation.
  *  3. Bundle the tiny slice via esbuild to a temp .mjs file and dynamically import it
  *     in Node/Bun to obtain the live Zod v4 schema object.
  *  4. Compile the schema via compileSchemaToCode() into a zero-eval, zero-zod module.
@@ -490,7 +491,8 @@ function indexTopLevelBindings(sf: ts.SourceFile): Map<string, TopLevelBinding> 
 
 /**
  * Extracts a minimal self-contained TypeScript slice that evaluates `argNode`,
- * excluding unrelated Durable Object classes or runtime imports like `cloudflare:workers`.
+ * excluding unrelated Durable Object classes or runtime imports like `cloudflare:workers`
+ * and `@aws-sdk/*`.
  */
 function buildEvaluationSlice(
   sf: ts.SourceFile,
@@ -618,6 +620,136 @@ const CLOUDFLARE_STUB_PLUGIN = {
   },
 };
 
+/**
+ * Specifiers that show up beside a Lambda handler and must not be executed while
+ * the schema slice is imported. Constructors succeed so `new S3Client({})` at
+ * module scope is inert; calling one still fails the build.
+ */
+const AWS_PLATFORM_FILTER =
+  /^(?:@aws-sdk\/|aws-sdk(?:$|\/)|@aws-lambda-powertools\/|aws-lambda(?:$|\/))/;
+
+interface PlatformImportShape {
+  readonly exportNames: ReadonlyArray<string>;
+  readonly hasDefault: boolean;
+}
+
+function collectPlatformImportShape(source: string, specifier: string): PlatformImportShape {
+  const sf = ts.createSourceFile("platform-importer.ts", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const exportNames = new Set<string>();
+  let hasDefault = false;
+  const namespaceAliases = new Set<string>();
+
+  for (const stmt of sf.statements) {
+    if (
+      ts.isImportDeclaration(stmt) &&
+      ts.isStringLiteral(stmt.moduleSpecifier) &&
+      stmt.moduleSpecifier.text === specifier
+    ) {
+      const clause = stmt.importClause;
+      if (!clause) continue;
+      if (clause.name) hasDefault = true;
+      const named = clause.namedBindings;
+      if (!named) continue;
+      if (ts.isNamespaceImport(named)) {
+        namespaceAliases.add(named.name.text);
+        continue;
+      }
+      for (const el of named.elements) {
+        exportNames.add((el.propertyName ?? el.name).text);
+      }
+      continue;
+    }
+    if (
+      ts.isExportDeclaration(stmt) &&
+      stmt.moduleSpecifier &&
+      ts.isStringLiteral(stmt.moduleSpecifier) &&
+      stmt.moduleSpecifier.text === specifier &&
+      stmt.exportClause &&
+      ts.isNamedExports(stmt.exportClause)
+    ) {
+      for (const el of stmt.exportClause.elements) {
+        exportNames.add((el.propertyName ?? el.name).text);
+      }
+    }
+  }
+
+  if (namespaceAliases.size > 0) {
+    const visit = (node: ts.Node): void => {
+      if (
+        ts.isPropertyAccessExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        namespaceAliases.has(node.expression.text)
+      ) {
+        exportNames.add(node.name.text);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+
+  return { exportNames: [...exportNames], hasDefault };
+}
+
+function renderPlatformStub(specifier: string, shape: PlatformImportShape): string {
+  const names = shape.exportNames.filter((name) => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name));
+  const lines = [
+    "function __turboschemaPlatformStub() {",
+    `  if (!new.target) throw new Error("[turboschema] called a platform import while evaluating a schema (" + ${JSON.stringify(specifier)} + ")");`,
+    "  return new Proxy(this, {",
+    "    get(target, prop, receiver) {",
+    "      if (prop === \"then\" || typeof prop === \"symbol\") return Reflect.get(target, prop, receiver);",
+    "      return __turboschemaPlatformStub;",
+    "    },",
+    "  });",
+    "}",
+    ...names.map((name) => `export const ${name} = __turboschemaPlatformStub;`),
+  ];
+  if (shape.hasDefault || names.length === 0) {
+    lines.push("export default __turboschemaPlatformStub;");
+  }
+  return lines.join("\n");
+}
+
+function loadPlatformStub(args: {
+  readonly path: string;
+  readonly pluginData?: { readonly importer?: string };
+}): { contents: string; loader: "js" } {
+  const importer = args.pluginData?.importer;
+  const shape =
+    importer && !importer.includes("\0") && existsSync(importer)
+      ? collectPlatformImportShape(readFileSync(importer, "utf8"), args.path)
+      : { exportNames: [], hasDefault: true };
+  return { contents: renderPlatformStub(args.path, shape), loader: "js" };
+}
+
+const PLATFORM_STUB_PLUGIN = {
+  name: "turboschema-platform-stub",
+  setup(build: {
+    onResolve: (
+      opts: { filter: RegExp },
+      cb: (args: { path: string; importer: string }) => {
+        path: string;
+        namespace: string;
+        pluginData: { importer: string };
+      },
+    ) => void;
+    onLoad: (
+      opts: { filter: RegExp; namespace: string },
+      cb: (args: { path: string; pluginData?: { importer?: string } }) => {
+        contents: string;
+        loader: "js";
+      },
+    ) => void;
+  }) {
+    build.onResolve({ filter: AWS_PLATFORM_FILTER }, (args) => ({
+      path: args.path,
+      namespace: "turboschema-platform-stub",
+      pluginData: { importer: args.importer },
+    }));
+    build.onLoad({ filter: /.*/, namespace: "turboschema-platform-stub" }, (args) => loadPlatformStub(args));
+  },
+};
+
 async function evaluateSchemaSlice(
   sliceCode: string,
   sourceFilePath: string,
@@ -650,7 +782,7 @@ async function evaluateSchemaSlice(
       platform: "node",
       target: "es2022",
       nodePaths: [join(process.cwd(), "node_modules")],
-      plugins: [CLOUDFLARE_STUB_PLUGIN],
+      plugins: [CLOUDFLARE_STUB_PLUGIN, PLATFORM_STUB_PLUGIN],
       write: false,
       ...(alias ? { alias } : {}),
     });

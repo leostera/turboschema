@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@turboschema/arktype": "workspace:*",
+    "@turboschema/aws": "workspace:*",
     "@turboschema/bun": "workspace:*",
     "@turboschema/codegen": "workspace:*",
     "@turboschema/effect": "workspace:*",
