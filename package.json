@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@turboschema/arktype": "workspace:*",
+    "@turboschema/aws": "workspace:*",
     "@turboschema/bun": "workspace:*",
     "@turboschema/codegen": "workspace:*",
     "@turboschema/effect": "workspace:*",
@@ -29,6 +30,7 @@
     "@turboschema/transform": "workspace:*",
     "@turboschema/typia": "workspace:*",
     "@turboschema/valibot": "workspace:*",
+    "@turboschema/vercel": "workspace:*",
     "@turboschema/vite": "workspace:*",
     "@turboschema/yup": "workspace:*",
     "@turboschema/zod": "workspace:*",

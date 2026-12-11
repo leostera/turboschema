@@ -1,0 +1,38 @@
+{
+  "name": "@turboschema/vercel",
+  "version": "0.3.0",
+  "description": "Vercel Functions and Edge Functions handlers for turboschema compiled JSON parsers",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "homepage": "https://turboschema.leostera.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/leostera/turboschema.git",
+    "directory": "packages/turboschema-vercel"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "turboschema",
+    "vercel",
+    "edge",
+    "nextjs",
+    "zod",
+    "valibot"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@turboschema/runtime": "workspace:*"
+  }
+}

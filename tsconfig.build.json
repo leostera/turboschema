@@ -42,6 +42,12 @@
     },
     {
       "path": "./packages/turboschema-bun"
+    },
+    {
+      "path": "./packages/turboschema-aws"
+    },
+    {
+      "path": "./packages/turboschema-vercel"
     }
   ]
 }

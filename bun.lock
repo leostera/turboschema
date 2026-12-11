@@ -6,6 +6,7 @@
       "name": "zod-do",
       "devDependencies": {
         "@turboschema/arktype": "workspace:*",
+        "@turboschema/aws": "workspace:*",
         "@turboschema/bun": "workspace:*",
         "@turboschema/codegen": "workspace:*",
         "@turboschema/effect": "workspace:*",
@@ -16,6 +17,7 @@
         "@turboschema/transform": "workspace:*",
         "@turboschema/typia": "workspace:*",
         "@turboschema/valibot": "workspace:*",
+        "@turboschema/vercel": "workspace:*",
         "@turboschema/vite": "workspace:*",
         "@turboschema/yup": "workspace:*",
         "@turboschema/zod": "workspace:*",
@@ -48,6 +50,13 @@
       "optionalPeers": [
         "arktype",
       ],
+    },
+    "packages/turboschema-aws": {
+      "name": "@turboschema/aws",
+      "version": "0.3.0",
+      "dependencies": {
+        "@turboschema/runtime": "workspace:*",
+      },
     },
     "packages/turboschema-bun": {
       "name": "@turboschema/bun",
@@ -144,6 +153,13 @@
       "optionalPeers": [
         "valibot",
       ],
+    },
+    "packages/turboschema-vercel": {
+      "name": "@turboschema/vercel",
+      "version": "0.3.0",
+      "dependencies": {
+        "@turboschema/runtime": "workspace:*",
+      },
     },
     "packages/turboschema-vite": {
       "name": "@turboschema/vite",
@@ -289,6 +305,8 @@
 
     "@turboschema/arktype": ["@turboschema/arktype@workspace:packages/turboschema-arktype"],
 
+    "@turboschema/aws": ["@turboschema/aws@workspace:packages/turboschema-aws"],
+
     "@turboschema/bun": ["@turboschema/bun@workspace:packages/turboschema-bun"],
 
     "@turboschema/codegen": ["@turboschema/codegen@workspace:packages/turboschema-codegen"],
@@ -308,6 +326,8 @@
     "@turboschema/typia": ["@turboschema/typia@workspace:packages/turboschema-typia"],
 
     "@turboschema/valibot": ["@turboschema/valibot@workspace:packages/turboschema-valibot"],
+
+    "@turboschema/vercel": ["@turboschema/vercel@workspace:packages/turboschema-vercel"],
 
     "@turboschema/vite": ["@turboschema/vite@workspace:packages/turboschema-vite"],
 
